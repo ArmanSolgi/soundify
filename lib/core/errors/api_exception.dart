@@ -1,5 +1,7 @@
 ﻿import 'package:dio/dio.dart';
 
+import 'api_error_response.dart';
+
 enum ApiErrorType {
   connectionTimeout,
   sendTimeout,
@@ -16,71 +18,93 @@ final class ApiException implements Exception {
     required this.message,
     required this.type,
     this.statusCode,
+    this.serverCode,
+    this.details = const {},
   });
 
   final String message;
   final ApiErrorType type;
   final int? statusCode;
+  final String? serverCode;
+  final Map<String, dynamic> details;
 
   factory ApiException.fromDio(DioException exception) {
-    final statusCode = exception.response?.statusCode;
+    ApiErrorResponse? serverError;
+    final responseData = exception.response?.data;
+
+    if (responseData is Map) {
+      try {
+        serverError = ApiErrorResponse.fromJson(
+          Map<String, dynamic>.from(responseData),
+        );
+      } on FormatException {
+        serverError = null;
+      } on TypeError {
+        serverError = null;
+      }
+    }
+
+    ApiException createException(
+      ApiErrorType type,
+      String fallbackMessage,
+    ) {
+      return ApiException(
+        message: serverError?.message ?? fallbackMessage,
+        type: type,
+        statusCode: exception.response?.statusCode,
+        serverCode: serverError?.code,
+        details: serverError?.details ?? const {},
+      );
+    }
 
     switch (exception.type) {
       case DioExceptionType.connectionTimeout:
-        return ApiException(
-          message: 'Connection to the server timed out.',
-          type: ApiErrorType.connectionTimeout,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.connectionTimeout,
+          'Connection to the server timed out.',
         );
 
       case DioExceptionType.sendTimeout:
-        return ApiException(
-          message: 'Sending the request timed out.',
-          type: ApiErrorType.sendTimeout,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.sendTimeout,
+          'Sending the request timed out.',
         );
 
       case DioExceptionType.receiveTimeout:
-        return ApiException(
-          message: 'Receiving the server response timed out.',
-          type: ApiErrorType.receiveTimeout,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.receiveTimeout,
+          'Receiving the server response timed out.',
         );
 
       case DioExceptionType.transformTimeout:
-        return ApiException(
-          message: 'Processing the server response timed out.',
-          type: ApiErrorType.transformTimeout,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.transformTimeout,
+          'Processing the server response timed out.',
         );
 
       case DioExceptionType.connectionError:
-        return ApiException(
-          message: 'Unable to connect to the internet or server.',
-          type: ApiErrorType.connection,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.connection,
+          'Unable to connect to the internet or server.',
         );
 
       case DioExceptionType.badResponse:
-        return ApiException(
-          message: 'The server returned an error response.',
-          type: ApiErrorType.badResponse,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.badResponse,
+          'The server returned an error response.',
         );
 
       case DioExceptionType.cancel:
-        return ApiException(
-          message: 'The request was cancelled.',
-          type: ApiErrorType.cancelled,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.cancelled,
+          'The request was cancelled.',
         );
 
       case DioExceptionType.badCertificate:
       case DioExceptionType.unknown:
-        return ApiException(
-          message: 'An unexpected network error occurred.',
-          type: ApiErrorType.unknown,
-          statusCode: statusCode,
+        return createException(
+          ApiErrorType.unknown,
+          'An unexpected network error occurred.',
         );
     }
   }
