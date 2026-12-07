@@ -1,12 +1,17 @@
 ﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../security/token_storage_provider.dart';
 import 'api_client.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) {
-  final client = ApiClient();
+  final tokenStorage = ref.watch(tokenStorageProvider);
+
+  final client = ApiClient(
+    tokenStorage: tokenStorage,
+  );
 
   ref.onDispose(() {
-    client.dio.close();
+    client.close();
   });
 
   return client;

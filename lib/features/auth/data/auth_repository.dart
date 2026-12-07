@@ -6,6 +6,7 @@ import 'models/otp_request_response.dart';
 import 'models/otp_verify_response.dart';
 import 'models/password_reset_response.dart';
 import 'models/register_response.dart';
+import 'models/user_model.dart';
 
 final class AuthRepository {
   const AuthRepository(
@@ -121,5 +122,17 @@ final class AuthRepository {
 
   Future<bool> hasActiveSession() {
     return _tokenStorage.hasTokens();
+  }
+
+  Future<UserModel?> getCurrentUser() async {
+    final accessToken = await _tokenStorage.readAccessToken();
+
+    if (accessToken == null || accessToken.isEmpty) {
+      return null;
+    }
+
+    return _remoteDataSource.getCurrentUser(
+      accessToken: accessToken,
+    );
   }
 }

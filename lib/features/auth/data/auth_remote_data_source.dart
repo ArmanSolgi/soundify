@@ -7,6 +7,7 @@ import 'models/otp_request_response.dart';
 import 'models/otp_verify_response.dart';
 import 'models/password_reset_response.dart';
 import 'models/register_response.dart';
+import 'models/user_model.dart';
 
 final class AuthRemoteDataSource {
   const AuthRemoteDataSource(this._apiClient);
@@ -110,6 +111,9 @@ final class AuthRemoteDataSource {
         headers: {
           'Authorization': 'Bearer $accessToken',
         },
+        extra: const {
+          'skipAuth': true,
+        },
       ),
       data: {
         'refresh': refreshToken,
@@ -153,6 +157,9 @@ final class AuthRemoteDataSource {
     return Options(
       method: 'POST',
       contentType: Headers.jsonContentType,
+      extra: const {
+        'skipAuth': true,
+      },
     );
   }
 
@@ -168,5 +175,24 @@ final class AuthRemoteDataSource {
     throw const FormatException(
       'The server returned an invalid response format.',
     );
+  }
+
+  Future<UserModel> getCurrentUser({
+    required String accessToken,
+  }) async {
+    final response = await _apiClient.request<dynamic>(
+      path: '/users/me',
+      options: Options(
+        method: 'GET',
+        headers: {
+          'Authorization': 'Bearer $accessToken',
+        },
+        extra: const {
+          'skipAuth': true,
+        },
+      ),
+    );
+
+    return UserModel.fromJson(_asJsonMap(response.data));
   }
 }
