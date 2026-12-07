@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/router/app_router.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -11,12 +13,14 @@ void main() {
   );
 }
 
-class SoundifyApp extends StatelessWidget {
+final class SoundifyApp extends ConsumerWidget {
   const SoundifyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(appRouterProvider);
+
+    return MaterialApp.router(
       title: 'Soundify',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -25,11 +29,7 @@ class SoundifyApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const Scaffold(
-        body: Center(
-          child: Text('Soundify'),
-        ),
-      ),
+      routerConfig: router,
     );
   }
 }
